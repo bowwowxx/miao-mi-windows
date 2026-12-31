@@ -3,6 +3,7 @@
 #define NOMINMAX
 #include <windows.h>
 #include <msctf.h>
+#include <olectl.h>
 #include <ctffunc.h>
 #include <wrl/client.h>
 #include <atomic>

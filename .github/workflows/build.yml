@@ -3,57 +3,93 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  windows:
+  ime:
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{ arch: x64, platform: x64 }, { arch: x86, platform: Win32 }]
     runs-on: windows-2025
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: 版本號
+      - name: 編譯輸入法
+        shell: pwsh
+        run: |
+          cmake -B build -A ${{ matrix.platform }}
+          cmake --build build --config Release --parallel
+          if ($LASTEXITCODE) { exit 1 }
+          New-Item -ItemType Directory -Force out/${{ matrix.arch }} | Out-Null
+          Copy-Item build/Release/MiaoMi.dll, build/Release/e2e.exe out/${{ matrix.arch }}/
+      - name: 核心測試
+        run: ctest --test-dir build -C Release --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with: { name: "ime-${{ matrix.arch }}", path: out }
+
+  app:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: 編譯喵米程式
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path CHANGELOG.md -Pattern '^## \[(\d+\.\d+\.\d+)\]' | Select-Object -First 1).Matches[0].Groups[1].Value
+          dotnet build tests/AppTests/AppTests.csproj -c Release "-p:Version=$v" -o out/test
+          if ($LASTEXITCODE) { exit 1 }
+          New-Item -ItemType Directory -Force out/app | Out-Null
+          Copy-Item out/test/MiaoMi.exe out/app/
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: out/app }
+      - uses: actions/upload-artifact@v4
+        with: { name: app-test, path: out/test }
+
+  app-test:
+    needs: [ime, app]
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: app-test, path: test }
+      - uses: actions/download-artifact@v4
+        with: { name: ime-x64, path: ime }
+      - name: 喵米程式測試
+        run: test/AppTests.exe ime/x64 shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots }
+
+  setup:
+    needs: [ime, app]
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: ime-*, path: out, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { name: app, path: out/app }
+      - name: 製作安裝檔
         shell: pwsh
         run: |
           $v = (Select-String -Path CHANGELOG.md -Pattern '^## \[(\d+\.\d+\.\d+)\]' | Select-Object -First 1).Matches[0].Groups[1].Value
           "VERSION=$v" >> $env:GITHUB_ENV
-      - name: 編譯輸入法
-        shell: pwsh
-        run: |
-          foreach ($a in @(@('x64','x64'), @('x86','Win32'))) {
-            cmake -B build/$($a[0]) -A $a[1]
-            cmake --build build/$($a[0]) --config Release
-            if ($LASTEXITCODE) { exit 1 }
-            New-Item -ItemType Directory -Force out/$($a[0]) | Out-Null
-            Copy-Item build/$($a[0])/Release/MiaoMi.dll out/$($a[0])/
-          }
-      - name: 核心測試
-        shell: pwsh
-        run: |
-          ctest --test-dir build/x64 -C Release --output-on-failure
-          if ($LASTEXITCODE) { exit 1 }
-          ctest --test-dir build/x86 -C Release --output-on-failure
-      - name: 編譯喵米程式
-        run: dotnet build tests/AppTests/AppTests.csproj -c Release -p:Version=${{ env.VERSION }} -o out/test
-      - name: 喵米程式測試
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force out/app | Out-Null
-          Copy-Item out/test/MiaoMi.exe out/app/
-          out/test/AppTests.exe out/x64 out/shots
-      - name: 製作安裝檔
-        shell: pwsh
-        run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
-          & $iscc /Q "/DVersion=$env:VERSION" installer/miaomi.iss
+          & $iscc /Q "/DVersion=$v" installer/miaomi.iss
       - name: 安裝並實際打字
         shell: pwsh
         run: |
           $p = Start-Process "out/MiaoMi-$env:VERSION-Setup.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=out\install.log' -Wait -PassThru
           "安裝結果 $($p.ExitCode)"; if ($p.ExitCode) { exit 1 }
           $dir = "$env:ProgramFiles\MiaoMi\$env:VERSION"
-          Get-ChildItem $dir -Recurse | Select-Object FullName, Length
+          Get-ChildItem $dir -Recurse -File | ForEach-Object { "$($_.Length) $($_.FullName)" }
           $bad = 0
-          & build/x64/Release/e2e.exe "$dir\MiaoMi.dll" out\e2e-x64; $bad += $LASTEXITCODE
-          & build/x86/Release/e2e.exe "$dir\x86\MiaoMi.dll" out\e2e-x86; $bad += $LASTEXITCODE
+          & out/x64/e2e.exe "$dir\MiaoMi.dll" out\e2e-x64; $bad += [int]($LASTEXITCODE -ne 0)
+          & out/x86/e2e.exe "$dir\x86\MiaoMi.dll" out\e2e-x86; $bad += [int]($LASTEXITCODE -ne 0)
           Add-Type -AssemblyName System.Drawing
           Get-ChildItem out -Recurse -Filter *.bmp | ForEach-Object { $b = [Drawing.Image]::FromFile($_.FullName); $b.Save([IO.Path]::ChangeExtension($_.FullName, 'png')); $b.Dispose(); Remove-Item $_.FullName }
           if ($bad) { exit 1 }
@@ -66,9 +102,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: out
+          name: setup
           path: |
             out/*.exe
             out/*.log
-            out/shots
             out/e2e-*
