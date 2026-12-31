@@ -18,6 +18,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Net.Http" />
+    <Reference Include="System.Web" />
     <Reference Include="System.Web.Extensions" />
     <Resource Include="..\assets\*.png" LinkBase="assets" />
     <Resource Include="..\assets\miaomi.ico" LinkBase="assets" />

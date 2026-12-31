@@ -1,5 +1,6 @@
 #include "service.h"
 #include "text.h"
+#include <initguid.h>
 #include <inputscope.h>
 #include <algorithm>
 #include <utility>

@@ -156,12 +156,12 @@ bool Table::load(std::shared_ptr<const Blob> bin) {
     if (!n || !m || codes != kHeader || vals != codes + n * 6 || strings != vals + n * 8 || table < strings ||
         shortest != table + m * 8 || pool != shortest + m * 4 || pool > d_.size()) return fail();
     // 最後一筆的結尾必須剛好是區段結尾，截斷的檔案在這裡就會被擋下
-    size_t lastCode = codes + (n - 1) * 6, lastValue = table + (m - 1) * 8;
+    size_t lastCode = size_t(codes + (n - 1) * 6), lastValue = size_t(table + (m - 1) * 8);
     if (strings + u32(lastCode) + u16(lastCode + 4) != table || pool + u32(lastValue) + u16(lastValue + 4) != d_.size()) return fail();
 
     blob_ = std::move(bin);
-    entryCount_ = n; valueCount_ = m;
-    valsOff_ = vals; stringsOff_ = strings; valueTableOff_ = table; shortestOff_ = shortest; poolOff_ = pool;
+    entryCount_ = size_t(n); valueCount_ = size_t(m);   // 都不超過檔案大小，32 位元也放得下
+    valsOff_ = size_t(vals); stringsOff_ = size_t(strings); valueTableOff_ = size_t(table); shortestOff_ = size_t(shortest); poolOff_ = size_t(pool);
     size_t keys = (unsigned char)d_[8];
     if (keys && keys <= 10) selKeys_ = d_.substr(9, keys);
     for (size_t i = 0; i < entryCount_; i++) maxCode_ = std::max<size_t>(maxCode_, u16(kHeader + i * 6 + 4));
