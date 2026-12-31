@@ -88,7 +88,7 @@
       <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6">
         <Grid>
           <TextBlock x:Name="hint" Text="{TemplateBinding Tag}" Foreground="{StaticResource Dim}" Margin="{TemplateBinding Padding}" Padding="2,0" TextWrapping="Wrap" Visibility="Collapsed" IsHitTestVisible="False"/>
-          <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+          <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
         </Grid>
       </Border>
       <ControlTemplate.Triggers>

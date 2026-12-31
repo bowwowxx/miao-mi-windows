@@ -3,6 +3,7 @@
 #include <initguid.h>
 #include <inputscope.h>
 #include <algorithm>
+#include <cstdio>
 #include <utility>
 
 using namespace miaomi;
@@ -49,6 +50,18 @@ bool selection(TfEditCookie ec, ITfContext* c, Com<ITfRange>& range) {
     if (FAILED(c->GetSelection(ec, TF_DEFAULT_SELECTION, 1, &s, &n)) || !n) return false;
     range.Attach(s.range);
     return true;
+}
+
+/// 有沒有選取文字
+bool hasSelection(TfEditCookie ec, ITfContext* c) {
+    Com<ITfRange> range, copy;
+    BOOL empty = TRUE;
+    bool got = selection(ec, c, range);
+    HRESULT hr = got ? range->IsEmpty(ec, &empty) : E_FAIL;
+    wchar_t t[2]; ULONG n = 0;
+    if (got && SUCCEEDED(range->Clone(&copy))) copy->GetText(ec, 0, t, 1, &n);
+    printf("    TRACE got=%d hr=%lx empty=%d text=%lu\n", got, hr, empty, n); fflush(stdout);
+    return (SUCCEEDED(hr) && !empty) || n > 0;
 }
 
 void caretAfter(TfEditCookie ec, ITfContext* c, ITfRange* range) {
@@ -376,9 +389,7 @@ void TextService::perform(TfEditCookie ec, ITfContext* c, const Actions& actions
 void TextService::compose(TfEditCookie ec, ITfContext* c, const std::string& text) {
     Com<ITfRange> range;
     if (!selectionKept_ && !composition_ && text == ",") {
-        BOOL empty = TRUE;
-        if (selection(ec, c, range) && SUCCEEDED(range->IsEmpty(ec, &empty)) && !empty) selectionKept_ = true;
-        range.Reset();
+        if (hasSelection(ec, c)) selectionKept_ = true;
     }
     if (selectionKept_) {
         selectionKept_ = Engine::keepsSelection(text);

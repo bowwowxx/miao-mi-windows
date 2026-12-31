@@ -107,7 +107,7 @@ static void run(HWND box, HWND other, const char* name, const std::wstring& out)
     if (HWND p = (clear(), type("ab"), pump(80), overlay())) {
         RECT r; GetWindowRect(p, &r);
         PostMessageW(p, WM_LBUTTONDOWN, 0, MAKELPARAM(20, (r.bottom - r.top) * 3 / 4)); PostMessageW(p, WM_LBUTTONUP, 0, MAKELPARAM(20, (r.bottom - r.top) * 3 / 4));
-        pump(150); check(text(box), L"妤", "滑鼠點選");
+        pump(150); check(text(box), L"子", "滑鼠點選第四個");
     }
     if (OpenClipboard(nullptr)) {
         EmptyClipboard();

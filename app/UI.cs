@@ -82,7 +82,12 @@ namespace MiaoMi
             var list = new StackPanel();
             foreach (var r in rows)
             {
-                if (list.Children.Count > 0) list.Children.Add(new Border { Height = 1, Background = Brush("Line") });
+                if (list.Children.Count > 0)
+                {
+                    var line = new Border { Height = 1, Background = Brush("Line") };
+                    line.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(UIElement.Visibility)) { Source = r });   // 列收起來時，分隔線也收
+                    list.Children.Add(line);
+                }
                 list.Children.Add(r);
             }
             var all = new StackPanel { Margin = new Thickness(0, 0, 0, 16) };
