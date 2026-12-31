@@ -213,6 +213,8 @@ namespace MiaoMi
     /// <summary>自訂的 ,, 指令（commands.json）。type：open 打開程式或網址；shell 執行 PowerShell</summary>
     static class Commands
     {
+        public static Action<string> Report = text => Application.Current?.Dispatcher.BeginInvoke(new Action(() => MessageBox.Show(text, "喵米")));
+
         public static bool Run(string message)
         {
             if (!message.StartsWith("run ")) return false;
@@ -229,7 +231,7 @@ namespace MiaoMi
             }
             catch (Exception e) when (e is IOException || e is ArgumentException || e is InvalidOperationException || e is Win32Exception)
             {
-                Application.Current?.Dispatcher.BeginInvoke(new Action(() => MessageBox.Show("自訂指令執行失敗：" + e.Message + "\n設定檔：" + Paths.Commands, "喵米")));
+                Report("自訂指令執行失敗：" + e.Message + "\n設定檔：" + Paths.Commands);
                 return true;
             }
         }

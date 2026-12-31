@@ -42,8 +42,12 @@ namespace MiaoMi
             foreach (var f in Directory.GetFiles(args[0], "MiaoMi.dll")) File.Copy(f, Paths.Dll, true);
             new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
-            try { TestSettings(); TestImport(); TestConfig(); TestCommand(); TestLocal(); TestRewrite(); TestChat(); TestPipe(); TestCustomCommands(); TestShortcut(); Render(args[1]); }
-            catch (Exception e) { failed++; Console.WriteLine("✗ 例外：" + e); }
+            foreach (var test in new Action[] { TestSettings, TestImport, TestConfig, TestCommand, TestLocal, TestRewrite, TestChat, TestPipe, TestCustomCommands, TestShortcut, () => Render(args[1]) })
+            {
+                var watch = Stopwatch.StartNew();
+                try { test(); } catch (Exception e) { failed++; Console.WriteLine("✗ 例外：" + e); }
+                Console.WriteLine($"{test.Method.Name} {watch.ElapsedMilliseconds} ms");
+            }
             Console.WriteLine($"通過 {passed}，失敗 {failed}");
             try { Directory.Delete(temp, true); } catch (Exception) { }
             return failed == 0 ? 0 : 1;
@@ -244,7 +248,8 @@ namespace MiaoMi
             Check(!Commands.Run("run zz") && !Commands.Run("run b") && !Commands.Run("a"), "沒有的指令");
             Check(Commands.Run("run a"), "執行"); for (int i = 0; i < 100 && !File.Exists(mark); i++) Thread.Sleep(100);
             Check(File.Exists(mark), "PowerShell 指令有執行");
-            File.WriteAllText(Paths.Commands, "{壞"); Check(Commands.Run("run a"), "壞檔要說明，不當成沒有這個指令");
+            string report = null; Commands.Report = t => report = t;
+            File.WriteAllText(Paths.Commands, "{壞"); Check(Commands.Run("run a") && report.Contains("執行失敗"), "壞檔要說明，不當成沒有這個指令");
         }
 
         static void TestShortcut()

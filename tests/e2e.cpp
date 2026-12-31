@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <fstream>
 #include <algorithm>
+#include <tuple>
 
 static int passed = 0, failed = 0;
 static std::string narrow(const std::wstring& w) {
@@ -117,6 +118,7 @@ static void run(HWND box, HWND other, const char* name, const std::wstring& out)
 
 int wmain(int argc, wchar_t** argv) {
     if (argc < 3) return 2;
+    bool link = argc > 3;   // 第三個參數：喵米程式已經在執行，測試兩邊的連線
     SetConsoleOutputCP(CP_UTF8);
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     std::wstring out = argv[2];
@@ -159,6 +161,19 @@ int wmain(int argc, wchar_t** argv) {
     check(SUCCEEDED(hr) ? L"ok" : std::to_wstring(hr), L"ok", "啟用喵米");
     pump(1500);
 
+    if (link) {
+        std::printf("== 與喵米程式連線\n");
+        auto appears = [&](const wchar_t* title) { for (int i = 0; i < 50; i++) { if (HWND h = FindWindowW(nullptr, title); h && IsWindowVisible(h)) return true; pump(100); } return false; };
+        for (auto& [command, title, file] : {std::tuple{",,h ", L"喵米設定", L"about"}, {",,ai ", L"喵米：修飾文句", L"rewrite"}, {",,say ", L"喵米：聊天", L"chat"}}) {
+            SetForegroundWindow(win); SetFocus(edit); pump(300); SetWindowTextW(edit, L"");
+            type(command);
+            check(appears(title) ? L"1" : L"0", L"1", command);
+            pump(700); shot(out + L"\\app-" + file + L".bmp");
+            check(text(edit), L"", "指令不會留在文件裡");
+        }
+        std::printf("通過 %d，失敗 %d\n", passed, failed);
+        return failed ? 1 : 0;
+    }
     run(edit, rich, "edit", out);
     run(rich, edit, "richedit", out);
 

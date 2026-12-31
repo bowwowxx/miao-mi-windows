@@ -57,6 +57,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: ime-x64, path: ime }
       - name: 喵米程式測試
+        timeout-minutes: 3
         run: test/AppTests.exe ime/x64 shots
       - uses: actions/upload-artifact@v4
         if: always()
@@ -81,6 +82,7 @@ jobs:
           if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
           & $iscc /Q "/DVersion=$v" installer/miaomi.iss
       - name: 安裝並實際打字
+        timeout-minutes: 4
         shell: pwsh
         run: |
           $p = Start-Process "out/MiaoMi-$env:VERSION-Setup.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=out\install.log' -Wait -PassThru
@@ -90,6 +92,9 @@ jobs:
           $bad = 0
           & out/x64/e2e.exe "$dir\MiaoMi.dll" out\e2e-x64; $bad += [int]($LASTEXITCODE -ne 0)
           & out/x86/e2e.exe "$dir\x86\MiaoMi.dll" out\e2e-x86; $bad += [int]($LASTEXITCODE -ne 0)
+          Start-Process "$dir\MiaoMi.exe" --background; Start-Sleep 5
+          & out/x64/e2e.exe "$dir\MiaoMi.dll" out\e2e-app link; $bad += [int]($LASTEXITCODE -ne 0)
+          Get-Content "$env:LOCALAPPDATA\MiaoMi\ime\settings.txt"
           Add-Type -AssemblyName System.Drawing
           Get-ChildItem out -Recurse -Filter *.bmp | ForEach-Object { $b = [Drawing.Image]::FromFile($_.FullName); $b.Save([IO.Path]::ChangeExtension($_.FullName, 'png')); $b.Dispose(); Remove-Item $_.FullName }
           if ($bad) { exit 1 }

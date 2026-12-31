@@ -41,7 +41,7 @@ Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{autoprograms}\喵米"; Filename: "{app}\{#Version}\MiaoMi.exe"; Comment: "喵米設定"
 
 [Run]
-Filename: "{app}\{#Version}\MiaoMi.exe"; Description: "打開喵米，匯入字表"; Flags: postinstall nowait runasoriginaluser
+Filename: "{app}\{#Version}\MiaoMi.exe"; Description: "打開喵米，匯入字表"; Flags: postinstall nowait skipifsilent runasoriginaluser
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM MiaoMi.exe /F"; Flags: runhidden; RunOnceId: "StopApp"
