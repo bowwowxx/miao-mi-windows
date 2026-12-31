@@ -61,6 +61,16 @@ namespace MiaoMi
                 MiaoMi.Startup.Enabled = true;
             }
             if (!background || (fresh && !settings.HasTable)) ShowSettings("輸入");
+            // 閒下來時先把視窗準備好：剛開機時第一個視窗要好幾秒，不要讓使用者打了 ,,AI 才等
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                EnsureRewrite(); EnsureChat();
+                foreach (var w in new[] { rewriteWindow, chatWindow })
+                {
+                    new WindowInteropHelper(w).EnsureHandle();
+                    ((UIElement)w.Content).Measure(new Size(w.Width, 600));
+                }
+            }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
         /// <summary>輸入法或畫面上的按鈕送來的訊號。不認得就回傳 false</summary>

@@ -166,8 +166,8 @@ int wmain(int argc, wchar_t** argv) {
 
     if (link) {
         std::printf("== 與喵米程式連線\n");
-        auto appears = [&](const wchar_t* title) { for (int i = 0; i < 50; i++) { if (HWND h = FindWindowW(nullptr, title); h && IsWindowVisible(h)) return true; pump(100); } return false; };
-        for (auto& [command, title, file] : {std::tuple{",,h ", L"喵米設定", L"about"}, {",,ai ", L"喵米：修飾文句", L"rewrite"}, {",,say ", L"喵米：聊天", L"chat"}}) {
+        auto appears = [&](const wchar_t* title) { DWORD t = GetTickCount(); for (int i = 0; i < 200; i++) { if (HWND h = FindWindowW(nullptr, title); h && IsWindowVisible(h)) { std::printf("    %lu ms\n", GetTickCount() - t); return true; } pump(50); } return false; };
+        for (auto& [command, title, file] : {std::tuple{",,ai ", L"喵米：修飾文句", L"rewrite"}, {",,say ", L"喵米：聊天", L"chat"}, {",,h ", L"喵米設定", L"about"}}) {
             SetForegroundWindow(win); SetFocus(edit); pump(300); SetWindowTextW(edit, L"");
             type(command);
             check(appears(title) ? L"1" : L"0", L"1", command);
