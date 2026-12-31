@@ -39,6 +39,7 @@ namespace MiaoMi
             Console.OutputEncoding = new UTF8Encoding(false);
             temp = Path.Combine(Path.GetTempPath(), "miaomi-tests-" + Guid.NewGuid().ToString("N"));
             Paths.Root = Path.Combine(temp, "data");
+            Directory.CreateDirectory(Path.GetDirectoryName(Paths.Dll));
             foreach (var f in Directory.GetFiles(args[0], "MiaoMi.dll")) File.Copy(f, Paths.Dll, true);
             new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());

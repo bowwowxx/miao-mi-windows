@@ -19,7 +19,7 @@ MinVersion=10.0.17763
 OutputDir={#Out}
 OutputBaseFilename=MiaoMi-{#Version}-Setup
 SetupIconFile=..\assets\miaomi.ico
-UninstallDisplayIcon={app}\{#Version}\MiaoMi.exe
+UninstallDisplayIcon={app}\MiaoMi.exe
 UninstallDisplayName=喵米
 WizardStyle=modern
 Compression=lzma2
@@ -30,18 +30,18 @@ LicenseFile=..\LICENSE
 [Languages]
 Name: "zh"; MessagesFile: "ChineseTraditional.isl"
 
-; 每一版裝在自己的資料夾：舊版 DLL 可能正被開著的程式使用，不能覆蓋
+; 輸入法每一版裝在自己的資料夾：舊版 DLL 可能正被開著的程式使用，不能覆蓋
 [Files]
 Source: "{#Out}\x64\MiaoMi.dll"; DestDir: "{app}\{#Version}"; Flags: ignoreversion regserver 64bit restartreplace uninsrestartdelete
 Source: "{#Out}\x86\MiaoMi.dll"; DestDir: "{app}\{#Version}\x86"; Flags: ignoreversion regserver 32bit restartreplace uninsrestartdelete
-Source: "{#Out}\app\MiaoMi.exe"; DestDir: "{app}\{#Version}"; Flags: ignoreversion uninsrestartdelete
+Source: "{#Out}\app\MiaoMi.exe"; DestDir: "{app}"; Flags: ignoreversion restartreplace uninsrestartdelete
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\喵米"; Filename: "{app}\{#Version}\MiaoMi.exe"; Comment: "喵米設定"
+Name: "{autoprograms}\喵米"; Filename: "{app}\MiaoMi.exe"; Comment: "喵米設定"
 
 [Run]
-Filename: "{app}\{#Version}\MiaoMi.exe"; Description: "打開喵米，匯入字表"; Flags: postinstall nowait skipifsilent runasoriginaluser
+Filename: "{app}\MiaoMi.exe"; Description: "打開喵米，匯入字表"; Flags: postinstall nowait skipifsilent runasoriginaluser
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM MiaoMi.exe /F"; Flags: runhidden; RunOnceId: "StopApp"

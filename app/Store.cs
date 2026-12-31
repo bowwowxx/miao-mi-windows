@@ -22,7 +22,8 @@ namespace MiaoMi
         public static string Settings => Path.Combine(Ime, "settings.txt");
         public static string AI => Path.Combine(Root, "ai.json");
         public static string Commands => Path.Combine(Root, "commands.json");
-        public static string Dll => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "MiaoMi.dll");
+        /// <summary>輸入法本體放在版本資料夾，更新時才不會被使用中的檔案擋住</summary>
+        public static string Dll => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, typeof(Paths).Assembly.GetName().Version.ToString(3), "MiaoMi.dll");
 
         /// <summary>建立資料夾，並讓受限制的程式（開始功能表、商店 app）能讀 ime</summary>
         public static void Create()

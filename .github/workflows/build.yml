@@ -81,6 +81,8 @@ jobs:
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
           & $iscc /Q "/DVersion=$v" installer/miaomi.iss
+          if ($LASTEXITCODE) { exit 1 }
+          & $iscc /Q "/DVersion=99.0.0" /Otest installer/miaomi.iss   # 測試更新用
       - name: 安裝並實際打字
         timeout-minutes: 4
         shell: pwsh
@@ -92,12 +94,26 @@ jobs:
           $bad = 0
           & out/x64/e2e.exe "$dir\MiaoMi.dll" out\e2e-x64; $bad += [int]($LASTEXITCODE -ne 0)
           & out/x86/e2e.exe "$dir\x86\MiaoMi.dll" out\e2e-x86; $bad += [int]($LASTEXITCODE -ne 0)
-          Start-Process "$dir\MiaoMi.exe" --background; Start-Sleep 5
+          Start-Process "$env:ProgramFiles\MiaoMi\MiaoMi.exe" --background; Start-Sleep 5
           & out/x64/e2e.exe "$dir\MiaoMi.dll" out\e2e-app link; $bad += [int]($LASTEXITCODE -ne 0)
           Get-Content "$env:LOCALAPPDATA\MiaoMi\ime\settings.txt"
           Add-Type -AssemblyName System.Drawing
           Get-ChildItem out -Recurse -Filter *.bmp | ForEach-Object { $b = [Drawing.Image]::FromFile($_.FullName); $b.Save([IO.Path]::ChangeExtension($_.FullName, 'png'), [Drawing.Imaging.ImageFormat]::Png); $b.Dispose(); Remove-Item $_.FullName }
           if ($bad) { exit 1 }
+      - name: 更新
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          # 舊版 DLL 還被別的程式使用時也要能更新
+          $lock = Start-Process powershell -PassThru -WindowStyle Hidden "-NoProfile -Command Add-Type -Name N -Namespace N -MemberDefinition '[DllImport(\`"kernel32\`",CharSet=CharSet.Unicode)] public static extern IntPtr LoadLibrary(string p);'; [N.N]::LoadLibrary('$env:ProgramFiles\MiaoMi\$env:VERSION\MiaoMi.dll'); Start-Sleep 60"
+          Start-Sleep 4
+          $p = Start-Process "test/MiaoMi-99.0.0-Setup.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          "更新結果 $($p.ExitCode)"; if ($p.ExitCode) { exit 1 }
+          Get-ChildItem "$env:ProgramFiles\MiaoMi" -Recurse -File | ForEach-Object { $_.FullName }
+          $dll = (Get-ItemProperty 'HKLM:\SOFTWARE\Classes\CLSID\{5B0C2E0B-8C63-4F0E-9B1D-6A1F3C9E7A21}\InprocServer32').'(default)'
+          "註冊的檔案 $dll"
+          if ($dll -notlike '*99.0.0*' -or !(Test-Path $dll)) { exit 1 }
+          Stop-Process $lock -ErrorAction SilentlyContinue
       - name: 移除
         shell: pwsh
         run: |
