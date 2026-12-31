@@ -3,7 +3,6 @@
 #include <initguid.h>
 #include <inputscope.h>
 #include <algorithm>
-#include <cstdio>
 #include <utility>
 
 using namespace miaomi;
@@ -54,14 +53,17 @@ bool selection(TfEditCookie ec, ITfContext* c, Com<ITfRange>& range) {
 
 /// 有沒有選取文字
 bool hasSelection(TfEditCookie ec, ITfContext* c) {
-    Com<ITfRange> range, copy;
+    Com<ITfRange> range;
     BOOL empty = TRUE;
-    bool got = selection(ec, c, range);
-    HRESULT hr = got ? range->IsEmpty(ec, &empty) : E_FAIL;
-    wchar_t t[2]; ULONG n = 0;
-    if (got && SUCCEEDED(range->Clone(&copy))) copy->GetText(ec, 0, t, 1, &n);
-    printf("    TRACE got=%d hr=%lx empty=%d text=%lu\n", got, hr, empty, n); fflush(stdout);
-    return (SUCCEEDED(hr) && !empty) || n > 0;
+    if (selection(ec, c, range) && SUCCEEDED(range->IsEmpty(ec, &empty)) && !empty) return true;
+    // 舊式輸入框不會告訴 TSF 選取範圍，直接問視窗
+    HWND h = GetFocus();
+    wchar_t name[64]{};
+    GetClassNameW(h, name, 64);
+    CharLowerW(name);
+    DWORD from = 0, to = 0;
+    if (wcsstr(name, L"edit")) SendMessageW(h, EM_GETSEL, (WPARAM)&from, (LPARAM)&to);
+    return from != to;
 }
 
 void caretAfter(TfEditCookie ec, ITfContext* c, ITfRange* range) {

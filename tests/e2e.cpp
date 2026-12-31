@@ -101,8 +101,7 @@ static void run(HWND box, HWND other, const char* name, const std::wstring& out)
     clear(); type("cccc "); type("ab "); press(VK_SHIFT); type("ab"); press(VK_SHIFT); type("ab "); check(text(box), L"中好ab好", "單按 Shift 切換中英");
     // 選取文字時打指令，選取的內容要留著
     clear(); type("ab ab ab "); SendMessageW(box, EM_SETSEL, 0, 2); pump(50);
-    for (const char* k : {",", ",", "c", " "}) { type(k); std::printf("    [%s] %s\n", k, narrow(text(box)).c_str()); }
-    check(text(box), L"好好好", "選取文字時打指令不會刪掉選取內容");
+    type(",,c "); check(text(box), L"好好好", "選取文字時打指令不會刪掉選取內容");
     clear(); type("ab "); SendMessageW(box, EM_SETSEL, 0, 1); pump(50); type("ab "); check(text(box), L"好", "選取後打字會取代");
     if (HWND p = (clear(), type("ab"), pump(80), overlay())) {
         RECT r; GetWindowRect(p, &r);
@@ -147,13 +146,15 @@ int wmain(int argc, wchar_t** argv) {
     write(dir + L"\\settings.txt", "table=liu-test.bin\n");
 
     LoadLibraryW(L"msftedit.dll");
-    HWND win = CreateWindowExW(WS_EX_TOPMOST, L"#32770", L"MiaoMi e2e", WS_OVERLAPPEDWINDOW | WS_VISIBLE, 60, 60, 700, 520, nullptr, nullptr, nullptr, nullptr);
+    HWND win = CreateWindowExW(WS_EX_TOPMOST, L"#32770", L"MiaoMi e2e", WS_OVERLAPPEDWINDOW | WS_VISIBLE, 60, 60, 700, 600, nullptr, nullptr, nullptr, nullptr);
     auto child = [&](const wchar_t* cls, int y, DWORD extra) {
         HWND h = CreateWindowExW(WS_EX_CLIENTEDGE, cls, L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | extra, 10, y, 640, 130, win, nullptr, nullptr, nullptr);
         SendMessageW(h, WM_SETFONT, (WPARAM)GetStockObject(DEFAULT_GUI_FONT), TRUE);
         return h;
     };
-    HWND edit = child(L"EDIT", 10, ES_MULTILINE), rich = child(MSFTEDIT_CLASS, 160, ES_MULTILINE), secret = child(L"EDIT", 310, ES_PASSWORD);
+    HWND edit = child(L"EDIT", 10, ES_MULTILINE), rich = child(MSFTEDIT_CLASS, 145, ES_MULTILINE), secret = child(L"EDIT", 415, ES_PASSWORD);
+    HWND tsf = child(MSFTEDIT_CLASS, 280, ES_MULTILINE);   // 直接支援 TSF，Word 與瀏覽器也是走這條路
+    SendMessageW(tsf, EM_SETEDITSTYLE, SES_USECTF, SES_USECTF);
     SetForegroundWindow(win); SetFocus(edit); pump(500);
     std::printf("前景視窗 %s\n", GetForegroundWindow() == win ? "是" : "不是");
 
@@ -178,6 +179,7 @@ int wmain(int argc, wchar_t** argv) {
     }
     run(edit, rich, "edit", out);
     run(rich, edit, "richedit", out);
+    run(tsf, edit, "tsf", out);
 
     std::printf("== 密碼欄\n");
     SetFocus(secret); pump(200); type("ab "); check(text(secret), L"ab ", "密碼欄不處理");
