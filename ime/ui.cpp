@@ -229,7 +229,11 @@ Screen screenAt(POINT p) {
 void Overlay::unregister() { UnregisterClassW(kClass, g_module); }
 
 LRESULT CALLBACK Overlay::proc(HWND h, UINT m, WPARAM w, LPARAM l) {
-    if (m == WM_NCCREATE) SetWindowLongPtrW(h, GWLP_USERDATA, (LONG_PTR)((CREATESTRUCTW*)l)->lpCreateParams);
+    if (m == WM_NCCREATE) {
+        auto created = (Overlay*)((CREATESTRUCTW*)l)->lpCreateParams;
+        SetWindowLongPtrW(h, GWLP_USERDATA, (LONG_PTR)created);
+        created->hwnd_ = h;   // 建立期間的訊息就會用到
+    }
     auto self = (Overlay*)GetWindowLongPtrW(h, GWLP_USERDATA);
     if (m == WM_NCDESTROY && self) {   // 擁有者視窗關閉時會一起被關掉
         SetWindowLongPtrW(h, GWLP_USERDATA, 0);

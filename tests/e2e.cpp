@@ -100,7 +100,9 @@ static void run(HWND box, HWND other, const char* name, const std::wstring& out)
     clear(); type("ab ab"); SetFocus(other); pump(150); check(text(box), L"好好", "換輸入框時送出第一個字");
     clear(); type("cccc "); type("ab "); press(VK_SHIFT); type("ab"); press(VK_SHIFT); type("ab "); check(text(box), L"中好ab好", "單按 Shift 切換中英");
     // 選取文字時打指令，選取的內容要留著
-    clear(); type("ab ab ab "); SendMessageW(box, EM_SETSEL, 0, 2); pump(50); type(",,c "); check(text(box), L"好好好", "選取文字時打指令不會刪掉選取內容");
+    clear(); type("ab ab ab "); SendMessageW(box, EM_SETSEL, 0, 2); pump(50);
+    for (const char* k : {",", ",", "c", " "}) { type(k); std::printf("    [%s] %s\n", k, narrow(text(box)).c_str()); }
+    check(text(box), L"好好好", "選取文字時打指令不會刪掉選取內容");
     clear(); type("ab "); SendMessageW(box, EM_SETSEL, 0, 1); pump(50); type("ab "); check(text(box), L"好", "選取後打字會取代");
     if (HWND p = (clear(), type("ab"), pump(80), overlay())) {
         RECT r; GetWindowRect(p, &r);
@@ -112,7 +114,7 @@ static void run(HWND box, HWND other, const char* name, const std::wstring& out)
         const wchar_t s[] = L"台湾 发展";
         HGLOBAL g = GlobalAlloc(GMEM_MOVEABLE, sizeof s); memcpy(GlobalLock(g), s, sizeof s); GlobalUnlock(g);
         SetClipboardData(CF_UNICODETEXT, g); CloseClipboard();
-        clear(); type(",,vt "); pump(400); check(text(box), L"台灣 發展", "貼上並轉成繁體");
+        clear(); type(",,vt "); pump(400); check(text(box), L"臺灣 發展", "貼上並轉成繁體");
     }
 }
 

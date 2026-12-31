@@ -96,7 +96,7 @@ jobs:
           & out/x64/e2e.exe "$dir\MiaoMi.dll" out\e2e-app link; $bad += [int]($LASTEXITCODE -ne 0)
           Get-Content "$env:LOCALAPPDATA\MiaoMi\ime\settings.txt"
           Add-Type -AssemblyName System.Drawing
-          Get-ChildItem out -Recurse -Filter *.bmp | ForEach-Object { $b = [Drawing.Image]::FromFile($_.FullName); $b.Save([IO.Path]::ChangeExtension($_.FullName, 'png')); $b.Dispose(); Remove-Item $_.FullName }
+          Get-ChildItem out -Recurse -Filter *.bmp | ForEach-Object { $b = [Drawing.Image]::FromFile($_.FullName); $b.Save([IO.Path]::ChangeExtension($_.FullName, 'png'), [Drawing.Imaging.ImageFormat]::Png); $b.Dispose(); Remove-Item $_.FullName }
           if ($bad) { exit 1 }
       - name: 移除
         shell: pwsh
