@@ -1,0 +1,74 @@
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: 版本號
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path CHANGELOG.md -Pattern '^## \[(\d+\.\d+\.\d+)\]' | Select-Object -First 1).Matches[0].Groups[1].Value
+          "VERSION=$v" >> $env:GITHUB_ENV
+      - name: 編譯輸入法
+        shell: pwsh
+        run: |
+          foreach ($a in @(@('x64','x64'), @('x86','Win32'))) {
+            cmake -B build/$($a[0]) -A $a[1]
+            cmake --build build/$($a[0]) --config Release
+            if ($LASTEXITCODE) { exit 1 }
+            New-Item -ItemType Directory -Force out/$($a[0]) | Out-Null
+            Copy-Item build/$($a[0])/Release/MiaoMi.dll out/$($a[0])/
+          }
+      - name: 核心測試
+        shell: pwsh
+        run: |
+          ctest --test-dir build/x64 -C Release --output-on-failure
+          if ($LASTEXITCODE) { exit 1 }
+          ctest --test-dir build/x86 -C Release --output-on-failure
+      - name: 編譯喵米程式
+        run: dotnet build tests/AppTests/AppTests.csproj -c Release -p:Version=${{ env.VERSION }} -o out/test
+      - name: 喵米程式測試
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out/app | Out-Null
+          Copy-Item out/test/MiaoMi.exe out/app/
+          out/test/AppTests.exe out/x64 out/shots
+      - name: 製作安裝檔
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /Q "/DVersion=$env:VERSION" installer/miaomi.iss
+      - name: 安裝並實際打字
+        shell: pwsh
+        run: |
+          $p = Start-Process "out/MiaoMi-$env:VERSION-Setup.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=out\install.log' -Wait -PassThru
+          "安裝結果 $($p.ExitCode)"; if ($p.ExitCode) { exit 1 }
+          $dir = "$env:ProgramFiles\MiaoMi\$env:VERSION"
+          Get-ChildItem $dir -Recurse | Select-Object FullName, Length
+          $bad = 0
+          & build/x64/Release/e2e.exe "$dir\MiaoMi.dll" out\e2e-x64; $bad += $LASTEXITCODE
+          & build/x86/Release/e2e.exe "$dir\x86\MiaoMi.dll" out\e2e-x86; $bad += $LASTEXITCODE
+          Add-Type -AssemblyName System.Drawing
+          Get-ChildItem out -Recurse -Filter *.bmp | ForEach-Object { $b = [Drawing.Image]::FromFile($_.FullName); $b.Save([IO.Path]::ChangeExtension($_.FullName, 'png')); $b.Dispose(); Remove-Item $_.FullName }
+          if ($bad) { exit 1 }
+      - name: 移除
+        shell: pwsh
+        run: |
+          $u = Get-ChildItem "$env:ProgramFiles\MiaoMi\unins*.exe" | Select-Object -First 1
+          Start-Process $u.FullName '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait
+          if (Test-Path 'HKLM:\SOFTWARE\Classes\CLSID\{5B0C2E0B-8C63-4F0E-9B1D-6A1F3C9E7A21}') { '註冊沒有清掉'; exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out
+          path: |
+            out/*.exe
+            out/*.log
+            out/shots
+            out/e2e-*

@@ -1,0 +1,17 @@
+.DS_Store
+build/
+bin/
+obj/
+out/
+*.user
+.vs/
+.claude/
+
+# 字表有版權，任何字表檔都不進 repo
+*.cin
+liu*.bin
+
+# AI agent 用的文件只留在本機
+/CLAUDE.md
+/TODO.md
+/docs/*.md

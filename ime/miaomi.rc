@@ -1,0 +1,30 @@
+#include <windows.h>
+#include "resource.h"
+#pragma code_page(65001)
+IDI_MIAOMI ICON "../assets/miaomi.ico"
+IDR_ZHUYIN RCDATA "../data/zhuyin.txt"
+IDR_CONVERT RCDATA "../data/convert.txt"
+IDR_IDLE RCDATA "../assets/idle.png"
+IDR_TYPING RCDATA "../assets/typing.png"
+IDR_COMBO RCDATA "../assets/combo.png"
+IDR_SLEEP RCDATA "../assets/sleep.png"
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION MIAOMI_VERSION_COMMA
+PRODUCTVERSION MIAOMI_VERSION_COMMA
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040404B0"
+    BEGIN
+      VALUE "FileDescription", "喵米輸入法"
+      VALUE "ProductName", "喵米"
+      VALUE "ProductVersion", MIAOMI_VERSION
+      VALUE "FileVersion", MIAOMI_VERSION
+      VALUE "OriginalFilename", "MiaoMi.dll"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0404, 1200
+  END
+END
