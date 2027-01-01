@@ -4,6 +4,8 @@
 
 支援 64 位元的 Windows 10（1809 以後）與 Windows 11；32 位元的程式裡也能打字。
 
+**Mac 版**：[miao-mi](https://github.com/bowwowxx/miao-mi)（[下載](https://github.com/bowwowxx/miao-mi/releases)）
+
 不含字表，請自備 `liu.cin`。
 
 ## 安裝
