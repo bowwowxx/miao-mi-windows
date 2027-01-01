@@ -38,7 +38,13 @@
 在設定的「小幫手」選來源：
 
 - **Claude**、**Codex**：先安裝並登入各自的指令（`claude` 或 `codex`）。文字會送到該公司。
-- **自架模型**：填 OpenAI 相容的位址與模型名稱。連不到時只會提示，不會改送雲端。
+- **自架模型**（GB10）：選「GB10」後，填 OpenAI 相容的位址與模型名稱。連不到時只會提示，不會改送雲端。
+
+<img src="docs/images/settings.png" width="420" alt="喵米設定的小幫手頁：AI 來源選 GB10，填位址與模型">
+
+打 `,,SAY` 就能跟貓娘聊天：
+
+<img src="docs/images/chat.png" width="420" alt="跟貓娘聊天的視窗">
 
 ## 自訂
 
