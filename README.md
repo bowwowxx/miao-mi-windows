@@ -1,6 +1,8 @@
 # 喵米 for Windows
 
-嘸蝦米輸入法，[喵米 Mac 版](https://github.com/bowwowxx/miao-mi)的 Windows 版本。支援 64 位元的 Windows 10（1809 以後）與 Windows 11；32 位元的程式裡也能打字。
+嘸蝦米輸入法，[喵米 Mac 版](https://github.com/bowwowxx/miao-mi)的 Windows 版本。打字規則從 Mac 版翻寫成 C++，Windows 的部分重新寫過，沒有使用其他 Windows 輸入法的程式碼。
+
+支援 64 位元的 Windows 10（1809 以後）與 Windows 11；32 位元的程式裡也能打字。
 
 不含字表，請自備 `liu.cin`。
 
@@ -73,4 +75,4 @@ cmake -B build && cmake --build build && ctest --test-dir build
 
 ## 授權
 
-MIT。打字規則與資料衍生自 [OhMyBias](https://github.com/plateaukao/ohmybias)（MIT，見 [LICENSE](LICENSE)）；注音對照來自威注音（MIT），繁簡對照來自 OpenCC（Apache 2.0），字頻來自萌典（CC0）。
+MIT。打字規則從喵米 Mac 版翻寫成 C++，Mac 版衍生自 [OhMyBias](https://github.com/plateaukao/ohmybias)（MIT，見 [LICENSE](LICENSE)）；注音對照來自威注音（MIT），繁簡對照來自 OpenCC（Apache 2.0），字頻來自萌典（CC0）。
